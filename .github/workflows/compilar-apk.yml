@@ -41,7 +41,6 @@ jobs:
       - name: Aceptar licencias SDK de forma no interactiva
         shell: bash
         run: |
-          set -o pipefail
           yes | sdkmanager --licenses >/dev/null
 
       - name: Instalar plataforma y herramientas Android
