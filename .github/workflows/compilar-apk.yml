@@ -38,16 +38,11 @@ jobs:
         with:
           accept-android-sdk-licenses: true
 
-      - name: Aceptar licencias SDK de forma no interactiva
-        shell: bash
-        run: |
-          yes | sdkmanager --licenses >/dev/null
-
       - name: Instalar plataforma y herramientas Android
         shell: bash
         run: |
           set -e
-          yes | sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Instalar Python
         uses: actions/setup-python@v5
