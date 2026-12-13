@@ -68,12 +68,25 @@ jobs:
 
       - name: Compilar APK
         shell: bash
+        env:
+          ANDROID_PLATFORM: android-35
         run: |
           set -e
           if [ -f android/compilar.sh ]; then
             bash android/compilar.sh
           else
             echo "No se encontró android/compilar.sh. Revisa la estructura del ZIP del proyecto."
+            exit 1
+          fi
+
+      - name: Verificar estructura del APK
+        shell: bash
+        run: |
+          set -e
+          unzip -tq mi-musica.apk
+          entradas="$(unzip -Z1 mi-musica.apk)"
+          if ! grep -Fxq 'classes.dex' <<< "$entradas"; then
+            echo "El APK no contiene classes.dex en la raíz."
             exit 1
           fi
 
