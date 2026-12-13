@@ -38,17 +38,16 @@ jobs:
         with:
           accept-android-sdk-licenses: true
 
-      - name: Aceptar licencias SDK de forma no interactiva
-        shell: bash
-        run: |
-          set -o pipefail
-          yes | sdkmanager --licenses >/dev/null
-
       - name: Instalar plataforma y herramientas Android
         shell: bash
         run: |
           set -e
-          yes | sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Instalar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Instalar Python
         uses: actions/setup-python@v5
@@ -57,12 +56,13 @@ jobs:
 
       - name: Preparar interfaz
         shell: bash
+        working-directory: android
         run: |
           set -e
-          if [ -f android/construir.py ]; then
-            python3 android/construir.py
+          if [ -f construir.py ]; then
+            python3 construir.py
           else
-            echo "No se encontró android/construir.py. Revisa la estructura del ZIP del proyecto."
+            echo "No se encontró construir.py. Revisa la estructura del ZIP del proyecto."
             exit 1
           fi
 
@@ -77,10 +77,21 @@ jobs:
             exit 1
           fi
 
+      - name: Verificar estructura del APK
+        shell: bash
+        run: |
+          set -e
+          unzip -tq mi-musica.apk
+          entradas="$(unzip -Z1 mi-musica.apk)"
+          if ! grep -Fxq 'classes.dex' <<< "$entradas"; then
+            echo "El APK no contiene classes.dex en la raíz."
+            exit 1
+          fi
+
       - name: Publicar APK para descargar
         uses: actions/upload-artifact@v4
         with:
           name: Mi-musica-APK
-          path: '**/*.apk'
+          path: mi-musica.apk
           if-no-files-found: error
           retention-days: 14
