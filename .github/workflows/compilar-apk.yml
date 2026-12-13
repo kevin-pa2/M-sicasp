@@ -3,7 +3,7 @@ name: Compilar APK Mi música
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, principal ]
 
 permissions:
   contents: read
@@ -12,29 +12,75 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar el repositorio
+      - name: Descargar repositorio
         uses: actions/checkout@v4
-      - name: Extraer el proyecto ZIP subido al repositorio
+
+      - name: Extraer proyecto ZIP
+        shell: bash
         run: |
-          test -f mi-musica-github-apk.zip
-          unzip -o mi-musica-github-apk.zip -d .
-      - name: Instalar Java y Python
+          set -e
+          if [ -f mi-musica-github-apk.zip ]; then
+            unzip -o mi-musica-github-apk.zip -d .
+          else
+            echo "No se encontró mi-musica-github-apk.zip en la raíz del repositorio."
+            echo "Sube el ZIP original a la raíz del repositorio y vuelve a ejecutar."
+            exit 1
+          fi
+
+      - name: Instalar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Instalar Android SDK
+
+      - name: Instalar Android SDK y aceptar licencias
         uses: android-actions/setup-android@v3
-      - name: Instalar plataforma y herramientas
-        run: sdkmanager "platforms;android-23" "build-tools;35.0.0"
+        with:
+          accept-android-sdk-licenses: true
+
+      - name: Aceptar licencias SDK de forma no interactiva
+        shell: bash
+        run: |
+          set -o pipefail
+          yes | sdkmanager --licenses >/dev/null
+
+      - name: Instalar plataforma y herramientas Android
+        shell: bash
+        run: |
+          set -e
+          yes | sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
       - name: Preparar interfaz
-        run: python3 android/construir.py
-      - name: Compilar y firmar APK
-        run: bash android/compilar.sh
+        shell: bash
+        run: |
+          set -e
+          if [ -f android/construir.py ]; then
+            python3 android/construir.py
+          else
+            echo "No se encontró android/construir.py. Revisa la estructura del ZIP del proyecto."
+            exit 1
+          fi
+
+      - name: Compilar APK
+        shell: bash
+        run: |
+          set -e
+          if [ -f android/compilar.sh ]; then
+            bash android/compilar.sh
+          else
+            echo "No se encontró android/compilar.sh. Revisa la estructura del ZIP del proyecto."
+            exit 1
+          fi
+
       - name: Publicar APK para descargar
         uses: actions/upload-artifact@v4
         with:
           name: Mi-musica-APK
-          path: mi-musica.apk
+          path: '**/*.apk'
           if-no-files-found: error
           retention-days: 14
