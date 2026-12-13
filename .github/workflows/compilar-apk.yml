@@ -54,7 +54,7 @@ jobs:
         run: |
           set -e
           if [ -f android/construir.py ]; then
-            python3 android/construir.py
+            cd android && python3 construir.py
           else
             echo "No se encontró android/construir.py. Revisa la estructura del ZIP del proyecto."
             exit 1
