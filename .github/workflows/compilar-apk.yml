@@ -51,12 +51,13 @@ jobs:
 
       - name: Preparar interfaz
         shell: bash
+        working-directory: android
         run: |
           set -e
-          if [ -f android/construir.py ]; then
-            python3 android/construir.py
+          if [ -f construir.py ]; then
+            python3 construir.py
           else
-            echo "No se encontró android/construir.py. Revisa la estructura del ZIP del proyecto."
+            echo "No se encontró construir.py. Revisa la estructura del ZIP del proyecto."
             exit 1
           fi
 
