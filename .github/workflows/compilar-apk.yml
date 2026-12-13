@@ -34,7 +34,7 @@ jobs:
           java-version: '17'
 
       - name: Instalar Android SDK y aceptar licencias
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
 
