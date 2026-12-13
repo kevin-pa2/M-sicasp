@@ -1,0 +1,40 @@
+name: Compilar APK Mi música
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+      - name: Extraer el proyecto ZIP subido al repositorio
+        run: |
+          test -f mi-musica-github-apk.zip
+          unzip -o mi-musica-github-apk.zip -d .
+      - name: Instalar Java y Python
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Instalar plataforma y herramientas
+        run: sdkmanager "platforms;android-23" "build-tools;35.0.0"
+      - name: Preparar interfaz
+        run: python3 android/construir.py
+      - name: Compilar y firmar APK
+        run: bash android/compilar.sh
+      - name: Publicar APK para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mi-musica-APK
+          path: mi-musica.apk
+          if-no-files-found: error
+          retention-days: 14
