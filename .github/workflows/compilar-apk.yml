@@ -66,8 +66,23 @@ jobs:
             exit 1
           fi
 
+      - name: Preparar clave de firma fija
+        shell: bash
+        env:
+          CLAVE_B64: ${{ secrets.MIMUSICA_KEYSTORE_B64 }}
+        run: |
+          set -e
+          if [ -z "$CLAVE_B64" ]; then
+            echo "Falta el secreto MIMUSICA_KEYSTORE_B64: no se compila para no firmar con otra clave."
+            exit 1
+          fi
+          echo "$CLAVE_B64" | base64 -d > "$RUNNER_TEMP/mimusica.p12"
+          echo "MIMUSICA_KEYSTORE=$RUNNER_TEMP/mimusica.p12" >> "$GITHUB_ENV"
+
       - name: Compilar APK
         shell: bash
+        env:
+          MIMUSICA_KEYSTORE_PASSWORD: ${{ secrets.MIMUSICA_KEYSTORE_PASSWORD }}
         run: |
           set -e
           if [ -f android/compilar.sh ]; then
@@ -87,6 +102,13 @@ jobs:
             echo "El APK no contiene classes.dex en la raíz."
             exit 1
           fi
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)"
+          "$apksigner" verify --print-certs mi-musica.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
+
+      - name: Borrar clave temporal
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/mimusica.p12"
 
       - name: Publicar APK para descargar
         uses: actions/upload-artifact@v4
