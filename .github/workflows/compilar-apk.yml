@@ -102,8 +102,13 @@ jobs:
             echo "El APK no contiene classes.dex en la raíz."
             exit 1
           fi
-          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)"
-          "$apksigner" verify --print-certs mi-musica.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
+          firma="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs mi-musica.apk 2>&1 || true)"
+          echo "$firma" | grep -i "certificate" || true
+          # huella de la clave fija de Mi música: si no coincide, el APK no se publica
+          if ! grep -qi "d4ff5050213b78f2607e8f3fa6e6d1a842a2279cc341c081de777bb846a55e1e" <<< "$firma"; then
+            echo "El APK no está firmado con la clave fija."
+            exit 1
+          fi
 
       - name: Borrar clave temporal
         if: always()
